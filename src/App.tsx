@@ -1369,18 +1369,13 @@ const Service = () => {
 };
 
 // ---- Contact ----
-const Contact = () => {
-  const navigate = useNavigate();
-  const { t } = useLang();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [submitted, setSubmitted] = useState(false);
+// お問い合わせは Notion のフォームで受け付け、S＆S営業管理の見込み客に入る。
+// Notion でフォームを Web に公開したあと、その共有リンクをここに入れる。
+const NOTION_FORM_URL = '';
 
-  useEffect(() => {
-    // Ensure the Salesforce Web-to-Lead retURL points to our /thanks page.
-    const retEl = document.querySelector('input[name="retURL"]') as HTMLInputElement | null;
-    if (retEl) retEl.value = `https://ss-and.com/thanks`;
-  }, []);
+const Contact = () => {
+  const { t } = useLang();
+  const ready = NOTION_FORM_URL !== '';
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full">
@@ -1401,84 +1396,25 @@ const Contact = () => {
       </div>
 
       <div className="max-w-4xl mx-auto px-6 py-20">
-        {submitStatus === 'success' ? (
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-            className="bg-[#f0f5eb] p-16 rounded-3xl border border-[#3a4a1d]/20 text-center">
-            <div className="w-16 h-16 rounded-full bg-[#192c0d] flex items-center justify-center mx-auto mb-8">
-              <CheckCircle className="w-8 h-8 text-[#a8d878]" />
-            </div>
-            <h3 className="text-2xl font-serif text-[#192c0d] mb-4">{t('お問い合わせありがとうございます', 'Thank you for your inquiry')}</h3>
-            <p className="text-[#555] leading-relaxed mb-2">{t('内容を確認のうえ、2営業日以内にご連絡いたします。', 'We will review your message and reply within two business days.')}</p>
-            <button onClick={() => setSubmitStatus('idle')}
-              className="mt-8 text-[#3a4a1d] font-bold underline underline-offset-4 hover:opacity-70 transition-opacity text-sm">
-              {t('新しいお問い合わせ', 'New inquiry')}
-            </button>
-          </motion.div>
-        ) : (
-          <form
-            action="https://webto.salesforce.com/servlet/servlet.WebToLead?encoding=UTF-8&orgId=00Dd500000Fup0n"
-            method="POST"
-            target="hidden_iframe"
-            onSubmit={() => { setSubmitted(true); setIsSubmitting(true); }}
-            className={`bg-white p-10 md:p-16 rounded-3xl shadow-xl border space-y-8 ${submitStatus === 'error' ? 'border-red-300' : 'border-[#3a4a1d]/8'}`}>
-            <input type="hidden" name="oid" value="00Dd500000Fup0n" />
-            <input type="hidden" name="retURL" value="https://ss-and.com/thanks" />
-            <input type="hidden" name="lead_source" value="Website" />
-
-            <div className="grid md:grid-cols-2 gap-8">
-              <div>
-                <label htmlFor="last_name" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('名字', 'Last name')} <span className="text-[#3a4a1d]">*</span></label>
-                <input id="last_name" name="last_name" type="text" autoComplete="family-name" required className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors text-sm" />
-              </div>
-              <div>
-                <label htmlFor="first_name" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('名前', 'First name')} <span className="text-[#3a4a1d]">*</span></label>
-                <input id="first_name" name="first_name" type="text" autoComplete="given-name" required className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors text-sm" />
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-8">
-              <div>
-                <label htmlFor="company" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('会社名', 'Company')} <span className="text-[#3a4a1d]">*</span></label>
-                <input id="company" name="company" type="text" autoComplete="organization" required className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors text-sm" />
-                <p className="text-xs text-[#666] mt-2">{t('法人でない場合は、こちらに個人名（名字と名前）をご記入ください。', 'If you are not a company, please enter your personal name (last and first) here.')}</p>
-              </div>
-              <div>
-                <label htmlFor="email" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('メールアドレス', 'Email')} <span className="text-[#3a4a1d]">*</span></label>
-                <input id="email" name="email" type="email" autoComplete="email" required className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors text-sm" />
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-8">
-              <div>
-                <label htmlFor="mobile" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('携帯', 'Mobile')}</label>
-                <input id="mobile" name="mobile" type="text" autoComplete="tel" className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors text-sm" />
-              </div>
-              <div>
-                <label htmlFor="city" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('市区郡', 'City')}</label>
-                <input id="city" name="city" type="text" autoComplete="address-level2" className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors text-sm" />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="description" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('お問い合わせ内容', 'Your message')}</label>
-              <textarea id="description" name="00NRA00000SUvlV2AT" rows={6} placeholder={t('ご相談内容をご記入ください', 'Please write your inquiry here')} autoComplete="off" className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors resize-none text-sm" />
-            </div>
-
-            <div className="text-center">
-              <div>
-                <button type="submit" className="w-full md:w-auto bg-[#192c0d] text-[#f9f9f3] px-16 py-5 rounded-full font-bold tracking-widest hover:bg-[#1e3610] transition-all shadow-lg disabled:opacity-50 text-sm">{isSubmitting ? t('送信中...', 'Sending...') : t('送信する', 'Submit')}</button>
-              </div>
-            </div>
-            <iframe name="hidden_iframe" id="hidden_iframe" style={{ display: 'none' }} onLoad={() => {
-              if (submitted) {
-                // navigate to thanks after iframe loads response from Salesforce
-                navigate('/thanks');
-                setSubmitted(false);
-                setIsSubmitting(false);
-              }
-            }} />
-          </form>
-        )}
+        <div className="bg-white p-10 md:p-16 rounded-3xl shadow-xl border border-[#3a4a1d]/8">
+          <h3 className="text-2xl font-serif text-[#192c0d] mb-4">{t('お問い合わせフォーム', 'Contact form')}</h3>
+          <p className="text-[#555] leading-loose text-sm md:text-base mb-10">
+            {t(
+              'ボタンを押すとフォームが別のタブで開きます。お名前、会社名、メールアドレス、ご相談内容をご記入のうえ送信してください。',
+              'The button opens the form in a new tab. Please enter your name, company, email, and message, then submit.'
+            )}
+          </p>
+          {ready ? (
+            <a href={NOTION_FORM_URL} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 w-full md:w-auto justify-center bg-[#192c0d] text-[#f9f9f3] px-16 py-5 rounded-full font-bold tracking-widest hover:bg-[#1e3610] transition-all shadow-lg text-sm">
+              {t('フォームを開く', 'Open the form')} <ArrowRight size={16} />
+            </a>
+          ) : (
+            <span className="inline-flex w-full md:w-auto justify-center bg-[#192c0d] text-[#f9f9f3] px-16 py-5 rounded-full font-bold tracking-widest opacity-50 text-sm">
+              {t('準備中', 'Coming soon')}
+            </span>
+          )}
+        </div>
       </div>
     </motion.div>
   );
