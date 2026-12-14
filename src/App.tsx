@@ -1374,13 +1374,29 @@ const Contact = () => {
   const { t } = useLang();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
-    // Ensure the Salesforce Web-to-Lead retURL points to our /thanks page.
-    const retEl = document.querySelector('input[name="retURL"]') as HTMLInputElement | null;
-    if (retEl) retEl.value = `https://ss-and.com/thanks`;
-  }, []);
+  // 送信内容は /api/contact（functions/api/contact.ts）が受け、Notion の見込み客に追加する
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitStatus('idle');
+    const payload = Object.fromEntries(new FormData(e.currentTarget).entries());
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      navigate('/thanks');
+    } catch (err) {
+      console.error('Contact form error:', err);
+      setSubmitStatus('error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full">
@@ -1416,14 +1432,13 @@ const Contact = () => {
           </motion.div>
         ) : (
           <form
-            action="https://webto.salesforce.com/servlet/servlet.WebToLead?encoding=UTF-8&orgId=00Dd500000Fup0n"
-            method="POST"
-            target="hidden_iframe"
-            onSubmit={() => { setSubmitted(true); setIsSubmitting(true); }}
+            onSubmit={handleSubmit}
             className={`bg-white p-10 md:p-16 rounded-3xl shadow-xl border space-y-8 ${submitStatus === 'error' ? 'border-red-300' : 'border-[#3a4a1d]/8'}`}>
-            <input type="hidden" name="oid" value="00Dd500000Fup0n" />
-            <input type="hidden" name="retURL" value="https://ss-and.com/thanks" />
-            <input type="hidden" name="lead_source" value="Website" />
+            {/* スパム対策の隠し項目。人には見えない */}
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+              <label htmlFor="website">Website</label>
+              <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+            </div>
 
             <div className="grid md:grid-cols-2 gap-8">
               <div>
@@ -1461,22 +1476,20 @@ const Contact = () => {
 
             <div>
               <label htmlFor="description" className="block text-xs font-bold text-[#192c0d] mb-3 tracking-wider uppercase">{t('お問い合わせ内容', 'Your message')}</label>
-              <textarea id="description" name="00NRA00000SUvlV2AT" rows={6} placeholder={t('ご相談内容をご記入ください', 'Please write your inquiry here')} autoComplete="off" className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors resize-none text-sm" />
+              <textarea id="description" name="message" rows={6} placeholder={t('ご相談内容をご記入ください', 'Please write your inquiry here')} autoComplete="off" className="w-full bg-[#f9f9f3] border-b-2 border-[#3a4a1d]/20 rounded-t-lg p-4 focus:outline-none focus:border-[#3a4a1d] transition-colors resize-none text-sm" />
             </div>
+
+            {submitStatus === 'error' && (
+              <p className="text-sm text-red-700 leading-relaxed">
+                {t('送信できませんでした。時間をおいて再度お試しいただくか、ssakaino@ss-and.com までご連絡ください。', 'We could not send your message. Please try again later, or email ssakaino@ss-and.com.')}
+              </p>
+            )}
 
             <div className="text-center">
               <div>
-                <button type="submit" className="w-full md:w-auto bg-[#192c0d] text-[#f9f9f3] px-16 py-5 rounded-full font-bold tracking-widest hover:bg-[#1e3610] transition-all shadow-lg disabled:opacity-50 text-sm">{isSubmitting ? t('送信中...', 'Sending...') : t('送信する', 'Submit')}</button>
+                <button type="submit" disabled={isSubmitting} className="w-full md:w-auto bg-[#192c0d] text-[#f9f9f3] px-16 py-5 rounded-full font-bold tracking-widest hover:bg-[#1e3610] transition-all shadow-lg disabled:opacity-50 text-sm">{isSubmitting ? t('送信中...', 'Sending...') : t('送信する', 'Submit')}</button>
               </div>
             </div>
-            <iframe name="hidden_iframe" id="hidden_iframe" style={{ display: 'none' }} onLoad={() => {
-              if (submitted) {
-                // navigate to thanks after iframe loads response from Salesforce
-                navigate('/thanks');
-                setSubmitted(false);
-                setIsSubmitting(false);
-              }
-            }} />
           </form>
         )}
       </div>
